@@ -1,0 +1,32 @@
+name: Publicar app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          if ls *.zip >/dev/null 2>&1; then unzip -o '*.zip'; fi
+          npm install --no-save --ignore-scripts @ffmpeg/ffmpeg@0.12.10 @ffmpeg/core@0.12.6
+          mkdir -p site/vendor
+          cp index.html app.js media.js sw.js manifest.webmanifest icon-*.png site/
+          cp -r node_modules/@ffmpeg/ffmpeg/dist/esm site/vendor/ffmpeg
+          cp -r node_modules/@ffmpeg/core/dist/esm site/vendor/core
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
